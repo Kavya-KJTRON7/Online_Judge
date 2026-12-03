@@ -577,4 +577,4 @@ const styles = {
     borderRadius: "6px",
     border: "1px solid #2a2a2a"
   }
-x};
+};
