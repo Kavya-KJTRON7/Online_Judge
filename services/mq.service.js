@@ -23,7 +23,7 @@ export async function connectRabbitMQ() {
         console.log("connected to RabbitMQ successfully");
     }
 
-    catch{
+    catch(error){
         console.error("failed to connect to RabbitMQ:", error.message);
     }
 }
@@ -55,8 +55,38 @@ export async function startConsumer() {
     console.log(`Worker listening on "${QUEUE_NAME}"...`)
 
     channel.consume(QUEUE_NAME, async (msg) => {
+
         if (!msg) return;
-        // (Step 3: Processing code goes right here)
+        // (Step 3: Processing code goes right here
+
+        const { submissionId } = JSON.parse(msg.content.toString());
+        console.log(`[Worker] Received submission: ${submissionId}`);
+
+        const submission = await submissionModel.findById(submissionId);
+            if (!submission) {
+                channel.ack(msg);
+                return;
+            }
+
+        const problem = await problemModel.findById(submission.problemId);
+            if (!problem) {
+                channel.ack(msg);
+                return;
+            }
+
+        const result = await evaluateSubmission(
+            submission.code,
+            submission.language,
+            problem.testcases
+        );
+
+        submission.verdict = result.verdict;
+        submission.executionTime = result.executionTime;
+        submission.testCasesPassed = result.testCasesPassed;
+        submission.totalTestCases = result.totalTestCases;
+        await submission.save();
+
+        channel.ack(msg);
     });
 
 

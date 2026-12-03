@@ -1,6 +1,8 @@
 import submissionModel from "../models/submission.model.js"; // to save sumbission to db
 import problemModel from "../models/problem.model.js";  //to get the prob
-import { evaluateSubmission } from "../services/judge.service.js"; //to evaluate code
+// import { evaluateSubmission } from "../services/judge.service.js"; //to evaluate code
+import { sendToQueue } from "../services/mq.service.js";
+
 
 export async function createSubmission(req, res) {
     const{problemId, language, code} = req.body;
@@ -15,27 +17,37 @@ export async function createSubmission(req, res) {
     return res.status(404).json({message: "Problem not found"});
     }
 
-    // Evaluate submission using Judge wala service
-    const evaluationResult = await evaluateSubmission(code, language, problem.testcases);
-
-    //  Save submission  in MongoDB
-    
+    // 1. Save submission in MongoDB with status "Pending"
     const submission = await submissionModel.create({
         problemId,
         userId: req.user?.id || req.body.userId,
         language,
         code,
-        verdict: evaluationResult.verdict,
-        executionTime: evaluationResult.executionTime,
-        testCasesPassed: evaluationResult.testCasesPassed,
-        totalTestCases: evaluationResult.totalTestCases
+        verdict: "Pending",
+        executionTime: 0,
+        testCasesPassed: 0,
+        totalTestCases: problem.testcases.length
     });
 
-    // 5. Return response to user
+    // 2. Push job into RabbitMQ
+    await sendToQueue({ submissionId: submission._id });
+
+    // 3. Respond immediately to user
     res.status(201).json({
-        message: "Submission evaluated successfully",
-        submission,
-        error: evaluationResult.error || null
+        message: "Submission received and queued",
+        submission
     });
+
 }
-    
+
+// GET /api/submissions/:id
+export async function getSubmissionById(req, res) {
+    const { id } = req.params;
+
+    const submission = await submissionModel.findById(id);
+    if (!submission) {
+        return res.status(404).json({ message: "Submission not found" });
+    }
+
+    res.status(200).json({ submission });
+}

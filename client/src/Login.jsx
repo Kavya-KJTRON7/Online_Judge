@@ -85,6 +85,7 @@ export default function Login() {
   );
 }
 
+
 const styles = {
   container: { display: "flex", justifyContent: "center", alignItems: "center", minHeight: "calc(100vh - 80px)", backgroundColor: "#1a1a1a", fontFamily: "sans-serif" },
   card: { backgroundColor: "#262626", padding: "32px", borderRadius: "8px", width: "100%", maxWidth: "380px", color: "#fff" },

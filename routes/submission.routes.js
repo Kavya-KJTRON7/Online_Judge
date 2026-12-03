@@ -6,5 +6,6 @@ const submissionRouter = Router();
 
 // POST /api/submissions (protected: user must be logged in to submit code)
 submissionRouter.post("/", authenticate, submissionController.createSubmission);
+submissionRouter.get("/:id", authenticate, submissionController.getSubmissionById);
 
 export default submissionRouter;
