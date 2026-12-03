@@ -1,7 +1,7 @@
 import axios from "axios";
 
-const API =axios.create({
-    baseURL: "http://localhost:3000/api",
+const API = axios.create({
+    baseURL: import.meta.env.VITE_API_URL || "https://13.201.83.173.sslip.io/api",
     withCredentials: true, // sends cookies (refreshToken) automatically
 });
 
